@@ -152,3 +152,10 @@ dmypy.json
 /data/
 
 *.zip
+
+
+.vscode/*
+!.vscode/launch.json
+.idea
+.DS_Store
+_DATA
