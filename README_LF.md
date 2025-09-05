@@ -1,10 +1,34 @@
-## Setup
+# HaMeR: Hand Mesh Recovery
+Code repository for the paper:
+**Reconstructing Hands in 3D with Transformers**
 
-```
-git clone --recursive https://github.com/geopavlakos/hamer.git
-cd hamer
+> original README: [README.md](README.md)
 
-uv pip install pip
+## Setup enr
+
+```shell
+git submodule update --init --recursive
+
 uv sync
 source .venv/bin/activate
+uv pip install pip
+uv pip install git+https://github.com/facebookresearch/detectron2 --no-build-isolation
+uv pip install git+https://github.com/mattloper/chumpy --no-build-isolation
+uv pip install third-party/ViTPose
+```
+
+## Download resources
+
+```shell
+bash fetch_demo_data.sh
+wget https://github.com/JonathanLehner/Colab-collection/releases/download/MANO/mano_v1_2.zip
+unzip mano_v1_2.zip
+mv mano_v1_2/models/MANO_*.pkl _DATA/data/mano/
+rm -r mano_v1_2
+```
+
+## Run demo
+
+```shell
+python demo_lf.py --img_folder example_data --out_folder demo_out --batch_size=48 --side_view --save_mesh
 ```

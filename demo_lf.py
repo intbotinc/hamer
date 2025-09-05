@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -33,7 +34,6 @@ def main():
     args = parser.parse_args()
 
     # Download and load checkpoints
-    download_models(".")
     model, model_cfg = load_hamer(args.checkpoint)
 
     # Setup HaMeR model
@@ -76,7 +76,7 @@ def main():
     # Iterate over all images in folder
     for img_path in img_paths:
         img_cv2 = cv2.imread(str(img_path))
-
+        tic = time.perf_counter()
         # Detect humans in image
         det_out = detector(img_cv2)
         img = img_cv2.copy()[:, :, ::-1]
@@ -143,6 +143,8 @@ def main():
             scaled_focal_length = model_cfg.EXTRA.FOCAL_LENGTH / model_cfg.MODEL.IMAGE_SIZE * img_size.max()
             pred_cam_t_full = cam_crop_to_full(pred_cam, box_center, box_size, img_size, scaled_focal_length).detach().cpu().numpy()
 
+            toc = time.perf_counter()
+            print(f'Processing {img_path}: time {toc - tic:.4f} sec')
             # Render the result
             batch_size = batch['img'].shape[0]
             for n in range(batch_size):

@@ -5,12 +5,12 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "chumpy",
-    "detectron2",
+    # "detectron2",
+    # "chumpy",
     "einops>=0.8.1",
     "gdown>=5.2.0",
     "mmcv==1.5.0",
-    "mmpose",
+    # "mmpose",
     "numpy==1.26.4",
     "opencv-python>=4.11.0.86",
     "pandas>=2.3.2",
@@ -24,19 +24,23 @@ dependencies = [
     "torch>=2.8.0",
     "torchvision>=0.23.0",
     "tyro>=0.9.31",
+    "ultralytics>=8.3.193",
     "webdataset>=1.0.2",
     "xtcocotools>=1.14.3",
     "yacs>=0.1.8",
 ]
 
 [tool.uv.sources]
-detectron2 = { git = "https://github.com/facebookresearch/detectron2" }
-chumpy = { git = "https://github.com/mattloper/chumpy" }
-mmpose = { path = "third-party/ViTPose" }
+# detectron2 = { git = "https://github.com/facebookresearch/detectron2" }
+# chumpy = { git = "https://github.com/mattloper/chumpy" }
+# mmpose = { path = "third-party/ViTPose" }
 
 [dependency-groups]
 dev = [
+    "ipykernel>=6.30.1",
+    "pip>=25.2",
     "ruff>=0.12.12",
+    "setuptools>=80.9.0",
 ]
 
 [tool.ruff]
