@@ -172,8 +172,23 @@ def main():
                     final_img = np.concatenate([input_patch, regression_img, side_img], axis=1)
                 else:
                     final_img = np.concatenate([input_patch, regression_img], axis=1)
+                
+                from save_model import save_mano_model
 
-                cv2.imwrite(os.path.join(args.out_folder, f'{img_fn}_{person_id}.png'), 255*final_img[:, :, ::-1])
+                betas = out['pred_mano_params']['betas'][n].detach().cpu().numpy()
+                global_orient = out['pred_mano_params']['global_orient'][n].detach().cpu().numpy()
+                hand_pose = out['pred_mano_params']['hand_pose'][n].detach().cpu().numpy()
+                transl = out['pred_cam'][n].detach().cpu().numpy()
+                side = 'right' if batch['right'][n] else 'left'
+                save_mano_model(
+                    betas=betas,
+                    global_orient=global_orient,
+                    hand_pose=hand_pose,
+                    transl=transl,
+                    save_path=os.path.join(args.out_folder, f'{img_fn}_{person_id}.npz'),
+                )
+
+                cv2.imwrite(os.path.join(args.out_folder, f'{img_fn}_{person_id}_{side}.png'), 255*final_img[:, :, ::-1])
 
                 # Add all verts and cams to list
                 verts = out['pred_vertices'][n].detach().cpu().numpy()
