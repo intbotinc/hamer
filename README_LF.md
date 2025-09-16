@@ -15,7 +15,7 @@ uv pip install pip
 uv pip install git+https://github.com/facebookresearch/detectron2 --no-build-isolation
 uv pip install git+https://github.com/mattloper/chumpy --no-build-isolation
 uv pip install third-party/ViTPose
-uv pip install git+https://github.com/facebookresearch/pytorch3d.git
+uv pip install git+https://github.com/facebookresearch/pytorch3d.git --no-build-isolation
 ```
 
 ## Download resources
