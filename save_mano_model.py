@@ -1,6 +1,7 @@
 import numpy as np
 import torch
 from scipy.spatial.transform import Rotation as R
+from smplx import MANO
 
 
 def rotmat_to_rotvec(rotmat: np.ndarray) -> np.ndarray:
@@ -14,6 +15,8 @@ def save_mano_model(
     hand_pose: np.ndarray | torch.Tensor,
     transl: np.ndarray | torch.Tensor,
     save_path: str,
+    body_model_dir: str,
+    from_mano_layer: bool = False,
 ):
     if isinstance(betas, torch.Tensor):
         betas = betas.detach().cpu().numpy()
@@ -37,6 +40,12 @@ def save_mano_model(
     transl = transl.reshape(1, -1)
     assert transl.shape[1] == 3, f"transl should have shape (1, 3), got {transl.shape}"
 
+    if from_mano_layer:
+        mano = MANO(model_path=body_model_dir, is_rhand=True, use_pca=False, num_betas=10)
+        pose_mean = mano.pose_mean.detach().cpu().numpy().reshape(1, -1)
+        global_orient -= pose_mean[:, :3]
+        hand_pose -= pose_mean[:, 3:]
+    
     params = {
         "betas": betas.astype(np.float32),
         "global_orient": global_orient.astype(np.float32),
