@@ -33,3 +33,9 @@ rm -r mano_v1_2
 ```shell
 python demo_lf.py --img_folder example_data --out_folder demo_out --batch_size=48 --side_view --save_mesh
 ```
+
+For video input:
+
+```shell
+python demo_lf_video.py --inp_video demo_in/shuffledance.mp4 --out_folder demo_out --batch_size=48 --save_mesh --step 1 --secs 5
+```
