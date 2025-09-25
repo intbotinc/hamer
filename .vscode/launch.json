@@ -13,10 +13,10 @@
       "console": "integratedTerminal",
       "justMyCode": false,
       "args": [
-        "--img_folder", "example_data",
+        // "--img_folder", "example_data",
+        "--inp_video", "demo_in/shuffledance.mp4", "--step", "1", "--secs", "5",
         "--out_folder", "demo_out",
         "--batch_size", "48",
-        "--side_view",
         "--save_mesh"
       ]
     }
