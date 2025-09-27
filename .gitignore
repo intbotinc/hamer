@@ -159,6 +159,3 @@ dmypy.json
 .idea
 .DS_Store
 _DATA
-
-demo_in/*
-!demo_in/.gitignore

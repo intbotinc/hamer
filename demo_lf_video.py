@@ -9,7 +9,7 @@ import torch
 
 from hamer.configs import CACHE_DIR_HAMER
 from hamer.datasets.vitdet_dataset import DEFAULT_MEAN, DEFAULT_STD, ViTDetDataset
-from hamer.models import DEFAULT_CHECKPOINT, load_hamer
+from hamer.models import DEFAULT_CHECKPOINT, HAMER, download_models, load_hamer
 from hamer.utils import recursive_to
 from hamer.utils.renderer import Renderer, cam_crop_to_full
 from vitpose_model import ViTPoseModel
@@ -46,8 +46,9 @@ def main():
         choices=["vitdet", "regnety"],
         help="Using regnety improves runtime and reduces memory",
     )
-    parser.add_argument("--step", type=int, default=1, help="Process every STEP frame")
-    parser.add_argument("--secs", type=int, default=-1, help="Number of seconds to process from the video")
+    parser.add_argument("--start", type=int, default=0, help="Starting frame id")
+    parser.add_argument("--end", type=int, default=-1, help="Ending frame id")
+    parser.add_argument("--step", type=int, default=1, help="Process every N frames")
 
     args = parser.parse_args()
     inp_video = Path(args.inp_video)
@@ -78,6 +79,7 @@ def main():
         detector = DefaultPredictor_Lazy(detectron2_cfg)
     elif args.body_detector == "regnety":
         from detectron2 import model_zoo
+        from detectron2.config import get_cfg
 
         detectron2_cfg = model_zoo.get_config("new_baselines/mask_rcnn_regnety_4gf_dds_FPN_400ep_LSJ.py", trained=True)
         detectron2_cfg.model.roi_heads.box_predictor.test_score_thresh = 0.5
@@ -95,12 +97,17 @@ def main():
     total_frames = int(vidcap.get(cv2.CAP_PROP_FRAME_COUNT))
     fps = vidcap.get(cv2.CAP_PROP_FPS)
     print(f"Video {inp_video} with {total_frames} frames at {fps} Hz")
-    frames_to_process = total_frames if args.secs < 0 else min(int(args.secs * fps), total_frames)
-    for frame_id in range(frames_to_process):
-        success, img_cv2 = vidcap.read()
-        if not success:
+    start, end, step = int(args.start), int(args.end), int(args.step)
+    if end <= -1:
+        end = total_frames
+    end = min(end, total_frames)
+    print(f"Start frame: {start}, End frame: {end}, Step: {step}")
+    assert start >= 0 and start < end and end <= total_frames and step > 0
+    for frame_id in range(end):
+        succ, img_cv2 = vidcap.read()
+        if not succ:
             break
-        if frame_id % args.step != 0:
+        if frame_id < start or (frame_id - start) % step != 0:
             continue
         tic = time.perf_counter()
         # Detect humans in image
@@ -111,6 +118,10 @@ def main():
         valid_idx = (det_instances.pred_classes == 0) & (det_instances.scores > 0.5)
         pred_bboxes = det_instances.pred_boxes.tensor[valid_idx].cpu().numpy()
         pred_scores = det_instances.scores[valid_idx].cpu().numpy()
+        _area = (pred_bboxes[:, 2] - pred_bboxes[:, 0]) * (pred_bboxes[:, 3] - pred_bboxes[:, 1])
+        _area_max_idx = np.argmax(_area.reshape(-1))
+        pred_bboxes = pred_bboxes[_area_max_idx : _area_max_idx + 1]  # Use only the largest detection
+        pred_scores = pred_scores[_area_max_idx : _area_max_idx + 1]
 
         # Detect human keypoints for each person
         vitposes_out = cpm.predict_pose(
@@ -127,25 +138,26 @@ def main():
             right_hand_keyp = vitposes["keypoints"][-21:]
 
             # Rejecting not confident detections
-            left_bbox, right_bbox = None, None
             keyp = left_hand_keyp
-            valid = keyp[:, 2] > 0.5
-            if sum(valid) > 3:
-                left_bbox = [keyp[valid, 0].min(), keyp[valid, 1].min(), keyp[valid, 0].max(), keyp[valid, 1].max()]
-            keyp = right_hand_keyp
-            valid = keyp[:, 2] > 0.5
-            if sum(valid) > 3:
-                right_bbox = [keyp[valid, 0].min(), keyp[valid, 1].min(), keyp[valid, 0].max(), keyp[valid, 1].max()]
-            if left_bbox is not None and right_bbox is not None:
-                bboxes.append(left_bbox)
+            valid = keyp[:, 2] > 0.75
+            if sum(valid) > 8:
+                bbox = [keyp[valid, 0].min(), keyp[valid, 1].min(), keyp[valid, 0].max(), keyp[valid, 1].max()]
+                bboxes.append(bbox)
                 is_right.append(0)
-                bboxes.append(right_bbox)
+            else:
+                print(f"Frame {frame_id}: No left hand detected")
+            keyp = right_hand_keyp
+            valid = keyp[:, 2] > 0.75
+            if sum(valid) > 8:
+                bbox = [keyp[valid, 0].min(), keyp[valid, 1].min(), keyp[valid, 0].max(), keyp[valid, 1].max()]
+                bboxes.append(bbox)
                 is_right.append(1)
             else:
-                print(f"Frame#{frame_id}: one of the hands not detected")
+                print(f"Frame {frame_id}: No right hand detected")
             
         if len(bboxes) == 0:
             continue
+        print(f"Frame {frame_id}: Detected {len(bboxes)} hands")
 
         boxes = np.stack(bboxes)
         right = np.stack(is_right)
@@ -176,7 +188,7 @@ def main():
             )
 
             toc = time.perf_counter()
-            print(f"Processing frame#{frame_id}: time {toc - tic:.4f} sec")
+            print("=" * 10 + f"\nProcessing frame#{frame_id}: time {toc - tic:.4f} sec")
             # Render the result
             batch_size = batch["img"].shape[0]
             for n in range(batch_size):

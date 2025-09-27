@@ -37,5 +37,5 @@ python demo_lf.py --img_folder example_data --out_folder demo_out --batch_size=4
 For video input:
 
 ```shell
-python demo_lf_video.py --inp_video demo_in/shuffledance.mp4 --out_folder demo_out --batch_size=48 --save_mesh --step 1 --secs 5
+python demo_lf_video.py --out_folder demo_out --batch_size=48 --save_mesh --start 0 --end -1 --step 3 --inp_video demo_in/shuffledance.mp4
 ```
