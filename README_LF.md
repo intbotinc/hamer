@@ -4,7 +4,7 @@ Code repository for the paper:
 
 > original README: [README.md](README.md)
 
-## Setup enr
+## Setup env
 
 ```shell
 git submodule update --init --recursive

@@ -23,6 +23,7 @@ def merge_npz_files(npz_files: list[Path], out_file: Path):
     frames = [int(p.stem.split("_")[0]) for p in npz_files]
     merged["frames"] = np.array(frames, dtype=np.int32)
     np.savez_compressed(out_file, **merged)
+    return frames
 
 
 def merge_imgs_to_video(img_files: list[Path], out_file: Path, fps: int):
@@ -33,7 +34,7 @@ def merge_imgs_to_video(img_files: list[Path], out_file: Path, fps: int):
     media.write_video(str(out_file), imgs, fps=fps)
 
 
-def main(inp_dir: str, fps: int, out_dir: str = "./demo_out/merged"):
+def main(inp_dir: str, fps: int = 15, out_dir: str = "./demo_out/merged"):
     inp_dir = Path(inp_dir)
     motion_name = inp_dir.name
     assert inp_dir.is_dir(), f"{inp_dir} is not a directory"
@@ -48,10 +49,15 @@ def main(inp_dir: str, fps: int, out_dir: str = "./demo_out/merged"):
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("Merge all frames for left hand...")
-    merge_npz_files(npz_left_files, out_dir / f"{motion_name}_left.npz")
+    left_frames = merge_npz_files(npz_left_files, out_dir / f"{motion_name}_left.npz")
     print("Merge all frames for right hand...")
-    merge_npz_files(npz_right_files, out_dir / f"{motion_name}_right.npz")
+    right_frames = merge_npz_files(npz_right_files, out_dir / f"{motion_name}_right.npz")
     print(f"Merged {len(npz_left_files)} left files and {len(npz_right_files)} right files into {out_dir}")
+
+    if left_frames != right_frames:
+        print(
+            f"Unmatched indices:\n  left-right = {list(set(left_frames) - set(right_frames))}\n  right-left = {list(set(right_frames) - set(left_frames))}"
+        )
 
     ### Merge images to video
     img_files = sorted(inp_dir.glob("*all*.jpg"), key=lambda p: int(p.stem.split("_")[0]))
